@@ -119,9 +119,9 @@ export default function Footer() {
   }
 
   return (
-    <footer className="bg-[#050505] border-t border-white/5 pt-16 md:pt-20 pb-10 relative">
+    <footer className="bg-[#050505] border-t border-white/5 pt-12 md:pt-20 pb-24 md:pb-10 relative">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 relative z-10">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-12 mb-16 md:mb-20">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-9 md:gap-12 mb-10 md:mb-20">
           {/* Brand Section */}
           <div className="col-span-1 md:col-span-5 space-y-6 md:space-y-8">
             <Link href={withLang("/")} className="flex items-center gap-3 group w-fit">
@@ -251,7 +251,7 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mb-10 flex flex-col gap-2">
+        <div className="mb-8 md:mb-10 flex flex-col gap-2">
           <p className="text-xs font-medium text-zinc-500">
             {copy.payment}
           </p>
@@ -274,11 +274,11 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-[10px] text-zinc-600 font-bold uppercase tracking-widest text-center md:text-left">
+        <div className="pt-8 md:pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
+          <p className="max-w-full text-[10px] text-zinc-600 font-bold uppercase tracking-[0.12em] md:tracking-widest text-center md:text-left">
             © {currentYear} ALTIGO HIMALAYAN TREKS. {copy.rights}.
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-3">
             <Link
               href={withLang("/terms-of-service")}
               className="text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500 hover:text-zinc-300 transition-colors"
