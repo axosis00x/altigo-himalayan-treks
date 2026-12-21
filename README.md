@@ -2,6 +2,19 @@
 
 - Define your adventures in Nepal
 
+## Map tiles
+
+The destination maps use CARTO Dark Matter tiles. CARTO now requires a basemap
+API key for direct tile requests. Request one at
+[CARTO basemap API keys](https://www.carto.com/basemaps/apikey/) and add it to `.env.local`:
+
+```bash
+NEXT_PUBLIC_CARTO_BASEMAP_API_KEY="your-carto-basemap-key"
+```
+
+Restart the dev server after adding the key. Keep the OpenStreetMap and CARTO
+attribution visible on the maps.
+
 ## Prisma DB setup
 
 Run from project root:

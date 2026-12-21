@@ -61,12 +61,18 @@ export default function DestinationDetailMap({
       scrollWheelZoom
       className="h-[48vh] min-h-[300px] w-full rounded-[1.75rem] bg-[#050505]"
       zoomControl={false}
-      attributionControl={false}
       zoomAnimation={false}
       fadeAnimation={false}
       markerZoomAnimation={false}
     >
-      <TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" />
+      <TileLayer
+        url={`https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png${
+          process.env.NEXT_PUBLIC_CARTO_BASEMAP_API_KEY
+            ? `?key=${process.env.NEXT_PUBLIC_CARTO_BASEMAP_API_KEY}`
+            : ""
+        }`}
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+      />
       <Polyline
         positions={polylineCoords}
         pathOptions={{
