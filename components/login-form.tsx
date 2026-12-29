@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { FormEvent, useMemo, useState } from "react"
-import { Compass, ShieldCheck, Timer } from "lucide-react"
+import { Compass, Eye, EyeOff, ShieldCheck, Timer } from "lucide-react"
 import { sanitizeNextPath } from "@/lib/auth/redirect"
 import { resolveLocale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
@@ -107,6 +107,7 @@ export function LoginForm({
 
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
 
@@ -195,14 +196,25 @@ export function LoginForm({
                     Forgot your password?
                   </span>
                 </div>
-                <Input
-                  id="password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  className="border-white/10 bg-[#060607] text-white placeholder:text-zinc-500 focus-visible:ring-primary/60"
-                />
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    className="border-white/10 bg-[#060607] pr-10 text-white placeholder:text-zinc-500 focus-visible:ring-primary/60"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-zinc-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </Field>
               <Field>
                 <Button

@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { FormEvent, useState } from "react"
+import { Eye, EyeOff } from "lucide-react"
 import { sanitizeNextPath } from "@/lib/auth/redirect"
 import { resolveLocale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
@@ -35,6 +36,8 @@ export function SignupForm({
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
 
@@ -124,39 +127,57 @@ export function SignupForm({
                   onChange={(event) => setEmail(event.target.value)}
                   className="border-white/10 bg-[#060607] text-white placeholder:text-zinc-500 focus-visible:ring-primary/60"
                 />
-                <FieldDescription className="text-xs text-zinc-500">
-                  We&apos;ll use this to contact you. We will not share your
-                  email with anyone else.
-                </FieldDescription>
               </Field>
               <Field className="grid gap-3 md:grid-cols-2">
                 <div>
                   <FieldLabel htmlFor="password" className="text-zinc-200">
                     Password
                   </FieldLabel>
-                  <Input
-                    id="password"
-                    type="password"
-                    required
-                    minLength={8}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    className="border-white/10 bg-[#060607] text-white placeholder:text-zinc-500 focus-visible:ring-primary/60"
-                  />
+                  <div className="relative">
+                    <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      minLength={8}
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      className="border-white/10 bg-[#060607] pr-10 text-white placeholder:text-zinc-500 focus-visible:ring-primary/60"
+                    />
+                    <button
+                      type="button"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-zinc-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
                 <div>
                   <FieldLabel htmlFor="confirm-password" className="text-zinc-200">
                     Confirm Password
                   </FieldLabel>
-                  <Input
-                    id="confirm-password"
-                    type="password"
-                    required
-                    minLength={8}
-                    value={confirmPassword}
-                    onChange={(event) => setConfirmPassword(event.target.value)}
-                    className="border-white/10 bg-[#060607] text-white placeholder:text-zinc-500 focus-visible:ring-primary/60"
-                  />
+                  <div className="relative">
+                    <Input
+                      id="confirm-password"
+                      type={showConfirmPassword ? "text" : "password"}
+                      required
+                      minLength={8}
+                      value={confirmPassword}
+                      onChange={(event) => setConfirmPassword(event.target.value)}
+                      className="border-white/10 bg-[#060607] pr-10 text-white placeholder:text-zinc-500 focus-visible:ring-primary/60"
+                    />
+                    <button
+                      type="button"
+                      aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showConfirmPassword}
+                      onClick={() => setShowConfirmPassword((visible) => !visible)}
+                      className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-zinc-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
                 <FieldDescription className="text-xs text-zinc-500 md:col-span-2">
                   Must be at least 8 characters long.
@@ -190,7 +211,7 @@ export function SignupForm({
                   Continue with Google
                 </Button>
               </Field>
-              <FieldDescription className="text-center text-xs text-zinc-500">
+              <FieldDescription className="text-center text-sm text-zinc-400">
                 Already have an account?{" "}
                 <Link
                   className="text-primary hover:underline"

@@ -208,6 +208,7 @@ export default function Navbar() {
                     src="/logo.webp"
                     alt="Altigo Treks Logo"
                     fill
+                    sizes="40px"
                     className="object-contain transition-transform duration-500 group-hover:scale-105"
                     priority
                   />

@@ -130,6 +130,7 @@ export default function Footer() {
                   src="/logo.webp"
                   alt="Altigo Treks Logo"
                   fill
+                  sizes="40px"
                   className="object-contain transition-transform duration-500 group-hover:rotate-3"
                 />
               </div>
