@@ -17,6 +17,16 @@ attribution visible on the maps.
 
 ## Prisma DB setup
 
+### NixOS development
+
+Prisma checks the local OpenSSL version when it starts. Enter the repository's
+Nix shell before running the app so OpenSSL is available on `PATH`:
+
+```bash
+nix-shell
+npm run dev
+```
+
 Run from project root:
 
 ```bash
