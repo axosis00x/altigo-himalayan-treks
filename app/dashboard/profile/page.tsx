@@ -13,6 +13,7 @@ export default async function ProfilePage() {
       fullName: true,
       email: true,
       avatarUrl: true,
+      googleAvatarUrl: true,
       phoneNumber: true,
       country: true,
       bio: true,

@@ -114,7 +114,7 @@ export function SideNav({ user }: { user: SessionUser }) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton size="lg" aria-label="Account menu">
-              <UserAvatar name={user.fullName} src={user.avatarUrl} />
+              <UserAvatar email={user.email} src={user.avatarUrl} />
               <span className="grid flex-1 text-left leading-tight">
                 <span className="truncate text-sm font-medium text-foreground">{user.fullName}</span>
                 <span className="truncate text-xs text-muted-foreground">{user.email}</span>

@@ -2,6 +2,7 @@ import { PageHead, Panel, Stats } from "@/components/dashboard/page-ui"
 import { Badge } from "@/components/ui/badge"
 import { UserAvatar } from "@/components/user-avatar"
 import { requireRole } from "@/lib/auth"
+import { pickAvatar } from "@/lib/avatar"
 import { prisma } from "@/lib/db"
 import { formatDate } from "@/lib/format"
 
@@ -10,10 +11,18 @@ type Person = {
   fullName: string
   email: string
   avatarUrl: string | null
+  googleAvatarUrl: string | null
   createdAt: Date
 }
 
-const personFields = { id: true, fullName: true, email: true, avatarUrl: true, createdAt: true }
+const personFields = {
+  id: true,
+  fullName: true,
+  email: true,
+  avatarUrl: true,
+  googleAvatarUrl: true,
+  createdAt: true,
+}
 
 export default async function ManagersPage() {
   const user = await requireRole("ADMIN", "/dashboard/admin/managers")
@@ -66,7 +75,7 @@ function PeopleList({ people, currentUserId }: { people: Person[]; currentUserId
     <ul className="divide-y border-t">
       {people.map((person) => (
         <li key={person.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-          <UserAvatar name={person.fullName} src={person.avatarUrl} />
+          <UserAvatar email={person.email} src={pickAvatar(person)} />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-2 text-sm font-medium">
               <span className="truncate">{person.fullName}</span>

@@ -13,7 +13,7 @@ import { useLocale } from "@/hooks/use-locale";
 import { dashboardHomeForRole } from "@/lib/auth/redirect";
 import { cn } from "@/lib/utils";
 
-type AuthUser = { fullName: string; role: "CUSTOMER" | "ADMIN"; avatarUrl: string | null };
+type AuthUser = { email: string; role: "CUSTOMER" | "ADMIN"; avatarUrl: string | null };
 
 const COPY = {
   en: {
@@ -166,7 +166,7 @@ export default function Navbar() {
                 aria-label={copy.profile}
                 className="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
-                <UserAvatar name={user.fullName} src={user.avatarUrl} className="size-10" />
+                <UserAvatar email={user.email} src={user.avatarUrl} className="size-10" />
               </Link>
             ) : (
               <Button asChild>
