@@ -1,9 +1,13 @@
 import type { MetadataRoute } from "next";
+import { cacheLife } from "next/cache";
 import { getAllBlogPosts } from "@/lib/blog";
 import { getAllDestinations, getAllPackages } from "@/lib/content";
-import { SITE_URL } from "@/lib/seo";
+import { languageUrls, SITE_URL } from "@/lib/seo";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  "use cache";
+  cacheLife("days");
+
   const now = new Date();
   const [destinations, packages, blogPosts] = await Promise.all([
     getAllDestinations(),
@@ -84,7 +88,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const blogRoutes: MetadataRoute.Sitemap = blogPosts.map((post) => ({
     url: `${SITE_URL}/blog/${post.slug}`,
-    lastModified: new Date(post.publishedAt),
+    lastModified: new Date(post.updatedAt),
+    alternates: { languages: languageUrls(`/blog/${post.slug}`) },
     changeFrequency: "monthly",
     priority: 0.7,
   }));

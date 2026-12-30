@@ -1,8 +1,14 @@
-import { resolveLocale, type Locale } from "@/lib/i18n";
+import { floodPost } from "@/lib/blog-flood";
+import { resolveLocale, type Locale } from "@/lib/locale";
 
 export type BlogPostSection = {
   heading: string;
+  /** Text may contain [label](url) links. */
   paragraphs: string[];
+  list?: string[];
+  table?: { columns: string[]; rows: string[][] };
+  /** Pairs of question and answer. */
+  faqs?: [question: string, answer: string][];
 };
 
 type BlogLocaleContent = {
@@ -10,14 +16,16 @@ type BlogLocaleContent = {
   excerpt: string;
   category: string;
   seoDescription: string;
+  imageAlt?: string;
   sections: BlogPostSection[];
 };
 
-type BlogPostRecord = {
+export type BlogPostRecord = {
   slug: string;
   image: string;
   author: string;
   publishedAt: string;
+  updatedAt?: string;
   readTime: string;
   featured?: boolean;
   locales: Record<Locale, BlogLocaleContent>;
@@ -28,6 +36,8 @@ export type BlogPost = {
   image: string;
   author: string;
   publishedAt: string;
+  updatedAt: string;
+  imageAlt: string;
   readTime: string;
   featured: boolean;
   title: string;
@@ -38,6 +48,7 @@ export type BlogPost = {
 };
 
 const blogPostRecords: BlogPostRecord[] = [
+  floodPost,
   {
     slug: "best-time-for-nepal-trekking",
     image: "/backgrounds/bg8.jpeg",
@@ -418,6 +429,8 @@ function mapLocalizedPost(post: BlogPostRecord, locale: Locale): BlogPost {
     image: post.image,
     author: post.author,
     publishedAt: post.publishedAt,
+    updatedAt: post.updatedAt ?? post.publishedAt,
+    imageAlt: localized.imageAlt ?? "",
     readTime: post.readTime,
     featured: Boolean(post.featured),
     title: localized.title,

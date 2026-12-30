@@ -1,23 +1,20 @@
+import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import {
   destinations as staticDestinations,
   destinationsById,
   type Destination,
   type TrailPoint,
-} from "@/lib/destinations-data";
+} from "@/lib/destinations";
 import {
   localizeDestination,
   localizeDestinations,
   localizePackage,
   localizePackages,
-  resolveLocale,
-  type Locale,
 } from "@/lib/i18n";
-import {
-  trekPackages as staticPackages,
-  trekPackagesById,
-  type TrekPackage,
-} from "@/lib/packages-data";
+import { getClosure } from "@/lib/closures";
+import { resolveLocale, type Locale } from "@/lib/locale";
+import { trekPackages as staticPackages, trekPackagesById, type TrekPackage } from "@/lib/packages";
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -143,115 +140,133 @@ function mapDbDestinationToDestination(
   };
 }
 
-export async function getAllPackages(locale?: Locale | string | null): Promise<TrekPackage[]> {
-  const resolvedLocale = resolveLocale(locale ?? undefined);
-  const sortLocale = resolvedLocale === "zh" ? "zh" : resolvedLocale === "es" ? "es" : "en";
+export const PACKAGES_TAG = "packages";
+export const DESTINATIONS_TAG = "destinations";
+
+// Only the database rows are cached. A failed query throws, and thrown errors are
+// not cached, so the static fallback below never sticks once the database is back.
+async function getPackageRows() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(PACKAGES_TAG);
+  return prisma.package.findMany();
+}
+
+async function getDestinationRows() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(DESTINATIONS_TAG);
+  return prisma.destination.findMany();
+}
+
+/** Built-in packages, overridden and extended by the ones saved in the dashboard. */
+async function loadPackages(): Promise<TrekPackage[]> {
+  const merged = new Map(staticPackages.map((item) => [item.id, item]));
   try {
-    const records = await prisma.package.findMany({
-      orderBy: { name: "asc" },
-    });
-
-    if (records.length === 0) {
-      return localizePackages(staticPackages, resolvedLocale).sort((a, b) =>
-        a.name.localeCompare(b.name, sortLocale),
-      );
+    for (const row of await getPackageRows()) {
+      merged.set(row.id, mapDbPackageToPackage(row, trekPackagesById[row.id]));
     }
-
-    const merged = new Map(staticPackages.map((item) => [item.id, item]));
-
-    for (const record of records) {
-      merged.set(record.id, mapDbPackageToPackage(record, trekPackagesById[record.id]));
-    }
-
-    return localizePackages([...merged.values()], resolvedLocale).sort((a, b) =>
-      a.name.localeCompare(b.name, sortLocale),
-    );
-  } catch {
-    return localizePackages(staticPackages, resolvedLocale).sort((a, b) =>
-      a.name.localeCompare(b.name, sortLocale),
-    );
+  } catch (error) {
+    console.error("Falling back to built-in packages:", error);
   }
+  return [...merged.values()];
+}
+
+async function loadDestinations(): Promise<Destination[]> {
+  const merged = new Map(staticDestinations.map((item) => [item.id, item]));
+  try {
+    for (const row of await getDestinationRows()) {
+      merged.set(row.id, mapDbDestinationToDestination(row, destinationsById[row.id]));
+    }
+  } catch (error) {
+    console.error("Falling back to built-in destinations:", error);
+  }
+  return [...merged.values()];
+}
+
+const byName = (locale: Locale) => (a: { name: string }, b: { name: string }) =>
+  a.name.localeCompare(b.name, locale);
+
+export async function getAllPackages(localeInput?: string | null): Promise<TrekPackage[]> {
+  const locale = resolveLocale(localeInput);
+  return localizePackages(await loadPackages(), locale).sort(byName(locale));
 }
 
 export async function getPackageById(
   id: string,
-  locale?: Locale | string | null,
+  localeInput?: string | null,
 ): Promise<TrekPackage | null> {
-  const resolvedLocale = resolveLocale(locale ?? undefined);
-  try {
-    const record = await prisma.package.findUnique({
-      where: { id },
-    });
-
-    if (record) {
-      return localizePackage(mapDbPackageToPackage(record, trekPackagesById[id]), resolvedLocale);
-    }
-
-    return trekPackagesById[id]
-      ? localizePackage(trekPackagesById[id], resolvedLocale)
-      : null;
-  } catch {
-    return trekPackagesById[id]
-      ? localizePackage(trekPackagesById[id], resolvedLocale)
-      : null;
-  }
+  const item = (await loadPackages()).find((entry) => entry.id === id);
+  return item ? localizePackage(item, resolveLocale(localeInput)) : null;
 }
 
-export async function getAllDestinations(
-  locale?: Locale | string | null,
-): Promise<Destination[]> {
-  const resolvedLocale = resolveLocale(locale ?? undefined);
-  const sortLocale = resolvedLocale === "zh" ? "zh" : resolvedLocale === "es" ? "es" : "en";
-  try {
-    const records = await prisma.destination.findMany({
-      orderBy: { name: "asc" },
-    });
-
-    if (records.length === 0) {
-      return localizeDestinations(staticDestinations, resolvedLocale).sort((a, b) =>
-        a.name.localeCompare(b.name, sortLocale),
-      );
-    }
-
-    const merged = new Map(staticDestinations.map((item) => [item.id, item]));
-
-    for (const record of records) {
-      merged.set(record.id, mapDbDestinationToDestination(record, destinationsById[record.id]));
-    }
-
-    return localizeDestinations([...merged.values()], resolvedLocale).sort((a, b) =>
-      a.name.localeCompare(b.name, sortLocale),
-    );
-  } catch {
-    return localizeDestinations(staticDestinations, resolvedLocale).sort((a, b) =>
-      a.name.localeCompare(b.name, sortLocale),
-    );
-  }
+export async function getAllDestinations(localeInput?: string | null): Promise<Destination[]> {
+  const locale = resolveLocale(localeInput);
+  return localizeDestinations(await loadDestinations(), locale).sort(byName(locale));
 }
 
 export async function getDestinationById(
   id: string,
-  locale?: Locale | string | null,
+  localeInput?: string | null,
 ): Promise<Destination | null> {
-  const resolvedLocale = resolveLocale(locale ?? undefined);
-  try {
-    const record = await prisma.destination.findUnique({
-      where: { id },
-    });
+  const item = (await loadDestinations()).find((entry) => entry.id === id);
+  return item ? localizeDestination(item, resolveLocale(localeInput)) : null;
+}
 
-    if (record) {
-      return localizeDestination(
-        mapDbDestinationToDestination(record, destinationsById[id]),
-        resolvedLocale,
-      );
-    }
+/** What the destination list and its map need. */
+export async function getDestinationSummaries(localeInput?: string | null) {
+  const items = await getAllDestinations(localeInput);
+  return items.map(
+    ({
+      id,
+      name,
+      image,
+      region,
+      duration,
+      elevation,
+      lat,
+      lng,
+      desc,
+      difficulty,
+      bestSeason,
+      trailCoordinates,
+    }) => ({
+      id,
+      name,
+      image,
+      region,
+      duration,
+      elevation,
+      lat,
+      lng,
+      desc,
+      difficulty,
+      bestSeason,
+      trail: trailCoordinates.map((point) => point.pos),
+    }),
+  );
+}
 
-    return destinationsById[id]
-      ? localizeDestination(destinationsById[id], resolvedLocale)
-      : null;
-  } catch {
-    return destinationsById[id]
-      ? localizeDestination(destinationsById[id], resolvedLocale)
-      : null;
-  }
+/** The choices in the booking form. */
+export async function getBookingOptions(localeInput?: string | null) {
+  const [packages, destinations] = await Promise.all([
+    getAllPackages(localeInput),
+    getAllDestinations(localeInput),
+  ]);
+  return {
+    packages: packages
+      .filter(({ id }) => !getClosure(id))
+      .map(({ id, name, pricing }) => ({ id, name, pricing })),
+    destinations: destinations
+      .filter(({ id }) => !getClosure(id))
+      .map(({ id, name }) => ({ id, name })),
+  };
+}
+
+/** Bookings carry translated names, so every language is checked. */
+export async function isClosedTrek(...names: string[]) {
+  const lists = await Promise.all(
+    (["en", "es", "zh"] as const).flatMap((locale) => [getAllPackages(locale), getAllDestinations(locale)]),
+  );
+  return lists.flat().some(({ id, name }) => getClosure(id) && names.includes(name));
 }

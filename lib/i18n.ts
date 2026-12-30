@@ -1,18 +1,8 @@
-import type { Destination } from "@/lib/destinations-data";
-import type { TrekPackage } from "@/lib/packages-data";
+import type { Destination } from "@/lib/destinations";
+import type { TrekPackage } from "@/lib/packages";
 import { destinationTranslations } from "@/lib/destinations-i18n";
+import type { Locale } from "@/lib/locale";
 import { packageTranslations } from "@/lib/packages-i18n";
-
-export type Locale = "en" | "zh" | "es";
-export const DEFAULT_LOCALE: Locale = "en";
-
-export function resolveLocale(input?: string | null): Locale {
-  if (!input) return DEFAULT_LOCALE;
-  const normalized = input.trim().toLowerCase();
-  if (normalized.startsWith("zh")) return "zh";
-  if (normalized.startsWith("es")) return "es";
-  return DEFAULT_LOCALE;
-}
 
 export function localizePackage(pkg: TrekPackage, locale: Locale): TrekPackage {
   if (locale === "en") return pkg;

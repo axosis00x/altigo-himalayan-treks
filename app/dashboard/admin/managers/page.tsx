@@ -1,175 +1,84 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth";
-import {
-  AdminHeader,
-  AdminPage,
-  AdminPanel,
-  AdminStat,
-  adminPrimaryButtonClass,
-  adminSecondaryButtonClass,
-  adminSubtleSurfaceClass,
-} from "@/components/dashboard/admin-ui";
-import { prisma } from "@/lib/db";
+import { PageHead, Panel, Stats } from "@/components/dashboard/page-ui"
+import { Badge } from "@/components/ui/badge"
+import { UserAvatar } from "@/components/user-avatar"
+import { requireRole } from "@/lib/auth"
+import { prisma } from "@/lib/db"
+import { formatDate } from "@/lib/format"
 
-function formatDate(value: Date) {
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-  }).format(value);
+type Person = {
+  id: string
+  fullName: string
+  email: string
+  avatarUrl: string | null
+  createdAt: Date
 }
 
+const personFields = { id: true, fullName: true, email: true, avatarUrl: true, createdAt: true }
+
 export default async function ManagersPage() {
-  const user = await requireUser("/dashboard/admin/managers");
+  const user = await requireRole("ADMIN", "/dashboard/admin/managers")
 
-  if (user.role !== "ADMIN") {
-    redirect("/dashboard/customer");
-  }
-
-  const [managers, totalUsers, totalCustomers, recentCustomers] = await Promise.all([
+  const [managers, customerCount, recentCustomers] = await Promise.all([
     prisma.user.findMany({
       where: { role: "ADMIN" },
       orderBy: { createdAt: "asc" },
-      include: {
-        _count: {
-          select: {
-            bookings: true,
-          },
-        },
-      },
+      select: personFields,
     }),
-    prisma.user.count(),
     prisma.user.count({ where: { role: "CUSTOMER" } }),
     prisma.user.findMany({
       where: { role: "CUSTOMER" },
       orderBy: { createdAt: "desc" },
       take: 6,
-      select: {
-        id: true,
-        fullName: true,
-        email: true,
-        createdAt: true,
-      },
+      select: personFields,
     }),
-  ]);
-
-  const managerCount = managers.length;
+  ])
 
   return (
-    <AdminPage className="max-w-6xl">
-      <AdminHeader
-        title="Managers"
-        description="Control who can operate the system, track account activity, and monitor signups from one place."
-        actions={
-          <>
-            <Link
-              href="/dashboard/admin/packages"
-              className={adminPrimaryButtonClass}
-            >
-              Manage Packages
-            </Link>
-            <Link
-              href="/dashboard/admin"
-              className={adminSecondaryButtonClass}
-            >
-              Back to Overview
-            </Link>
-          </>
-        }
+    <div className="space-y-6">
+      <PageHead title="Managers" description="People who can approve bookings and edit treks." />
+
+      <Stats
+        items={[
+          { label: "Managers", value: managers.length },
+          { label: "Customers", value: customerCount },
+          { label: "All accounts", value: managers.length + customerCount },
+        ]}
       />
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <AdminStat label="Total Managers" value={managerCount} hint="Accounts with admin privileges" />
-        <AdminStat label="Total Users" value={totalUsers} hint="All registered accounts" />
-        <AdminStat label="Customers" value={totalCustomers} hint="Non-admin active users" />
-        <AdminStat
-          label="Current Session"
-          value={<span className="text-lg">{user.fullName}</span>}
-          hint={user.email}
-        />
-      </section>
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <Panel flush title="Managers">
+          <PeopleList people={managers} currentUserId={user.id} />
+        </Panel>
+        <Panel flush title="Newest customers">
+          <PeopleList people={recentCustomers} />
+        </Panel>
+      </div>
+    </div>
+  )
+}
 
-      <AdminPanel
-        title="Manager Accounts"
-        description="Manager privileges should only be assigned to trusted internal team members."
-        action={
-          <span className="rounded-full border border-border bg-muted/40 px-3 py-1 text-xs font-medium text-foreground">
-            {managerCount} active
-          </span>
-        }
-      >
-        {managers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No manager accounts available.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="text-muted-foreground">
-                <tr>
-                  <th className="pb-2 font-medium">Name</th>
-                  <th className="pb-2 font-medium">Email</th>
-                  <th className="pb-2 font-medium">Created</th>
-                  <th className="pb-2 font-medium">Handled Bookings</th>
-                  <th className="pb-2 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {managers.map((manager, index) => {
-                  const isCurrentUser = manager.id === user.id;
-                  const isPrimary = index === 0;
+function PeopleList({ people, currentUserId }: { people: Person[]; currentUserId?: string }) {
+  if (!people.length) {
+    return <p className="px-5 pb-5 text-sm text-muted-foreground">Nobody here yet.</p>
+  }
 
-                  return (
-                    <tr key={manager.id} className="transition hover:bg-muted/20">
-                      <td className="py-3 font-medium text-white">{manager.fullName}</td>
-                      <td className="py-3 text-foreground/85">{manager.email}</td>
-                      <td className="py-3 text-foreground/85">{formatDate(manager.createdAt)}</td>
-                      <td className="py-3 text-foreground/85">{manager._count.bookings}</td>
-                      <td className="py-3">
-                        <span
-                          className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
-                            isCurrentUser
-                              ? "border-primary/28 bg-primary/12 text-primary"
-                              : isPrimary
-                                ? "border-primary/22 bg-primary/10 text-primary"
-                                : "border-border bg-muted/40 text-foreground"
-                          }`}
-                        >
-                          {isCurrentUser ? "Current Session" : isPrimary ? "Primary Manager" : "Manager"}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+  return (
+    <ul className="divide-y border-t">
+      {people.map((person) => (
+        <li key={person.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+          <UserAvatar name={person.fullName} src={person.avatarUrl} />
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <span className="truncate">{person.fullName}</span>
+              {person.id === currentUserId ? <Badge variant="outline">You</Badge> : null}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">{person.email}</p>
           </div>
-        )}
-      </AdminPanel>
-
-      <section className="grid gap-3 md:grid-cols-2">
-        <article className={`${adminSubtleSurfaceClass} p-4`}>
-          <h2 className="text-base font-semibold text-white">Security Checklist</h2>
-          <ul className="mt-3 space-y-2 text-sm text-foreground/85">
-            <li>Use strong passwords for all manager accounts.</li>
-            <li>Require Google sign-in for easier account recovery.</li>
-            <li>Review manager permissions every month.</li>
-          </ul>
-        </article>
-
-        <article className={`${adminSubtleSurfaceClass} p-4`}>
-          <h2 className="text-base font-semibold text-white">Recent Customer Signups</h2>
-          {recentCustomers.length === 0 ? (
-            <p className="mt-3 text-sm text-muted-foreground">No recent customer signups yet.</p>
-          ) : (
-            <ul className="mt-3 space-y-2 text-sm text-foreground/85">
-              {recentCustomers.map((customer) => (
-                <li key={customer.id} className="rounded-xl border border-border bg-background/50 px-3 py-2">
-                  <p className="font-medium text-white">{customer.fullName}</p>
-                  <p className="text-xs text-muted-foreground">{customer.email}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </article>
-      </section>
-    </AdminPage>
-  );
+          <p className="shrink-0 text-xs text-muted-foreground">
+            Joined {formatDate(person.createdAt)}
+          </p>
+        </li>
+      ))}
+    </ul>
+  )
 }

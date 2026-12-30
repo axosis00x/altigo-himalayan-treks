@@ -1,16 +1,24 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { attachSessionCookie, createUserSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
-import { getPrismaAuthFriendlyError } from "@/lib/prisma-errors";
+import { isRateLimited } from "@/lib/rate-limit";
+import { getPrismaAuthFriendlyError } from "@/lib/db-errors";
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    if (isRateLimited(request, "sign-in", 20)) {
+      return NextResponse.json(
+        { error: "Too many attempts. Please try again in 15 minutes." },
+        { status: 429 },
+      );
+    }
+
     const body = await request.json();
     const email = String(body?.email ?? "").trim().toLowerCase();
     const password = String(body?.password ?? "");
 
-    if (!email || !password) {
+    if (!email || !password || password.length > 200) {
       return NextResponse.json({ error: "Email and password are required." }, { status: 400 });
     }
 

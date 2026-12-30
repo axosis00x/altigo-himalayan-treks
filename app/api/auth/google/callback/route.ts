@@ -7,10 +7,11 @@ import {
 import {
   getGoogleConfig,
   getGoogleRedirectUri,
+  OAUTH_NONCE_COOKIE,
   readOauthState,
 } from "@/lib/auth/google";
 import { prisma } from "@/lib/db";
-import { getPrismaAuthFriendlyError } from "@/lib/prisma-errors";
+import { getPrismaAuthFriendlyError } from "@/lib/db-errors";
 
 type GoogleTokenResponse = {
   access_token: string;
@@ -41,10 +42,12 @@ export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state");
   const oauthError = request.nextUrl.searchParams.get("error");
-  const nextPath = state ? readOauthState(state) : null;
+  const nextPath = state
+    ? readOauthState(state, request.cookies.get(OAUTH_NONCE_COOKIE)?.value)
+    : null;
 
   if (oauthError) {
-    return NextResponse.redirect(new URL(`/sign-in?error=google_${oauthError}`, request.url));
+    return NextResponse.redirect(new URL(`/sign-in?error=google_${encodeURIComponent(oauthError)}`, request.url));
   }
 
   if (!code || !nextPath) {
@@ -117,15 +120,20 @@ export async function GET(request: NextRequest) {
         where: { email },
         select: {
           id: true,
-          googleId: true,
+          role: true,
         },
       });
 
       if (existingByEmail) {
+        // Sign-up doesn't verify emails, so whoever set this password may not own the address.
+        // Google has verified it, so remove the password and sign out its sessions.
+        // The seeded admin is trusted and keeps its password.
+        const isTrusted = existingByEmail.role === UserRole.ADMIN;
         user = await prisma.user.update({
           where: { id: existingByEmail.id },
           data: {
             googleId: googleUser.sub,
+            ...(isTrusted ? {} : { passwordHash: null, sessions: { deleteMany: {} } }),
             fullName: googleUser.name || undefined,
             role: shouldBeAdmin ? UserRole.ADMIN : undefined,
           },
@@ -156,6 +164,7 @@ export async function GET(request: NextRequest) {
     const { token, expiresAt } = await createUserSession(user.id);
     const response = NextResponse.redirect(new URL(nextPath, request.url));
     attachSessionCookie(response, token, expiresAt);
+    response.cookies.set(OAUTH_NONCE_COOKIE, "", { path: "/api/auth/google", maxAge: 0 });
     return response;
   } catch (error) {
     console.error("Google auth failed:", error);

@@ -1,8 +1,11 @@
 import "dotenv/config";
 import { randomBytes, scryptSync } from "node:crypto";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, UserRole } from "@prisma/client";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+});
 
 function hashPassword(password) {
   const salt = randomBytes(16).toString("hex");

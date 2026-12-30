@@ -8,7 +8,8 @@ type OauthStatePayload = {
   exp: number;
 };
 
-const OAUTH_STATE_MAX_AGE_SECONDS = 60 * 10;
+export const OAUTH_STATE_MAX_AGE_SECONDS = 60 * 10;
+export const OAUTH_NONCE_COOKIE = "altigo_oauth_nonce";
 
 function trimTrailingSlash(value: string) {
   return value.endsWith("/") ? value.slice(0, -1) : value;
@@ -23,7 +24,9 @@ export function getAppBaseUrl(request: NextRequest) {
       const envOrigin = trimTrailingSlash(parsedEnvUrl.origin);
       const requestProtocol = request.nextUrl.protocol;
       const requestHostname = request.nextUrl.hostname;
-      const sameHostname = parsedEnvUrl.hostname === requestHostname;
+      // Google only knows the APP_URL callback, so www and the bare domain both use it.
+      const withoutWww = (hostname: string) => hostname.replace(/^www\./, "");
+      const sameHostname = withoutWww(parsedEnvUrl.hostname) === withoutWww(requestHostname);
       const isProduction = process.env.NODE_ENV === "production";
 
       // In local/dev environments, always trust the incoming request origin.
@@ -32,7 +35,7 @@ export function getAppBaseUrl(request: NextRequest) {
         return requestOrigin;
       }
 
-      // If host doesn't match (preview domain, www/non-www, proxy host rewrite),
+      // If host doesn't match (preview domain, proxy host rewrite),
       // prefer request origin so the OAuth callback URL stays consistent.
       if (!sameHostname) {
         return requestOrigin;
@@ -93,9 +96,11 @@ function signStatePayload(payload: string) {
   return createHmac("sha256", getOauthStateSecret()).update(payload).digest("base64url");
 }
 
-export function createOauthState(nextPath: string) {
+export const createOauthNonce = () => randomBytes(16).toString("hex");
+
+export function createOauthState(nextPath: string, nonce: string) {
   const payload: OauthStatePayload = {
-    nonce: randomBytes(16).toString("hex"),
+    nonce,
     nextPath: sanitizeNextPath(nextPath, "/dashboard"),
     exp: Date.now() + OAUTH_STATE_MAX_AGE_SECONDS * 1000,
   };
@@ -106,7 +111,8 @@ export function createOauthState(nextPath: string) {
   return `${encodedPayload}.${signature}`;
 }
 
-export function readOauthState(state: string): string | null {
+/** Returns the path to continue to, if this browser is the one that started the sign-in. */
+export function readOauthState(state: string, nonce: string | undefined): string | null {
   const [encodedPayload, providedSignature] = state.split(".");
   if (!encodedPayload || !providedSignature) return null;
 
@@ -129,7 +135,7 @@ export function readOauthState(state: string): string | null {
     return null;
   }
 
-  if (payload.exp <= Date.now()) {
+  if (!nonce || payload.nonce !== nonce || payload.exp <= Date.now()) {
     return null;
   }
 

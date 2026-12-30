@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAllPackages } from "@/lib/content";
-import { resolveLocale } from "@/lib/i18n";
+import { resolveLocale } from "@/lib/locale";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);

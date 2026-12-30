@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import "leaflet/dist/leaflet.css";
-import SiteChrome from "@/components/site-chrome";
+import { Suspense } from "react";
+import CookieBanner from "@/components/cookie-banner";
 import { Toaster } from "@/components/ui/sonner";
 import {
   absoluteUrl,
@@ -152,7 +152,10 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        <SiteChrome>{children}</SiteChrome>
+        {children}
+        <Suspense fallback={null}>
+          <CookieBanner />
+        </Suspense>
         <Toaster position="top-right" richColors />
       </body>
     </html>
