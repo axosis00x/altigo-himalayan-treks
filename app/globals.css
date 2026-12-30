@@ -36,6 +36,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-brand: var(--brand);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -56,6 +57,8 @@
 
   /* YOUR CUSTOM BRANDING COLORS */
   --primary: #084ea8;
+  /* Brand blue for text and icons */
+  --brand: #084ea8;
   --primary-foreground: #ffffff;
   --secondary: #e02b34;
   --secondary-foreground: #ffffff;
@@ -88,39 +91,42 @@
 }
 
 .dark {
-  --background: oklch(0.141 0.005 285.823);
+  color-scheme: dark;
+  --background: #050505;
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.21 0.006 285.885);
+  --card: #0c0c0d;
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.21 0.006 285.885);
+  --popover: #101012;
   --popover-foreground: oklch(0.985 0 0);
 
   --primary: #084ea8;
   --primary-foreground: #ffffff;
+  /* #084ea8 is too dark to read as text on black, so text and icons use a lighter step */
+  --brand: #6ea6ee;
   --secondary: #e02b34;
   --secondary-foreground: #ffffff;
 
-  --muted: oklch(0.274 0.006 286.033);
+  --muted: #141416;
   --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
+  --accent: #19191c;
   --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: #084ea8;
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.21 0.006 285.885);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
+  --destructive: #e5484d;
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: #6ea6ee;
+  --chart-1: #0f9d6e;
+  --chart-2: #d18b0a;
+  --chart-3: #e5484d;
+  --chart-4: #6ea6ee;
+  --chart-5: #a1a1aa;
+  --sidebar: #050505;
+  --sidebar-foreground: oklch(0.82 0.01 286);
+  --sidebar-primary: #084ea8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #19191c;
   --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.552 0.016 285.938);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: #6ea6ee;
 }
 
 @layer base {
@@ -160,63 +166,114 @@
   background-color: #084ea8;
 }
 
-/* Leaflet custom destination marker */
-.destination-marker-wrap {
-  background: transparent;
-  border: none;
+/* Maps (Leaflet draws these outside React, so they are styled here) */
+/* Doubled so it wins over leaflet.css, which loads later. */
+.leaflet-container.leaflet-container {
+  isolation: isolate;
+  background: #0a1013;
+  font-family: inherit;
 }
 
-.destination-marker {
-  position: relative;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.leaflet-container.leaflet-container a {
+  color: inherit;
 }
 
-.destination-marker-core {
-  position: relative;
-  width: 10px;
-  height: 10px;
+.leaflet-container.leaflet-container a:hover {
+  color: #fff;
+}
+
+/* Leaflet positions the outer element with a transform, so only the inner one may scale. */
+.map-pin span {
+  display: block;
+  height: 26px;
+  border: 2px solid #050505;
   border-radius: 9999px;
-  background: #60a5fa;
-  border: 2px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 2px 6px rgba(2, 6, 23, 0.25);
-  transition: transform 0.16s ease;
+  background: #fff;
+  color: #050505;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.6);
+  transition:
+    transform 0.2s,
+    background-color 0.2s,
+    opacity 0.2s;
 }
 
-.destination-marker:hover .destination-marker-core {
-  transform: scale(1.1);
+.map-pin:hover span,
+.map-pin.is-active span {
+  background: var(--secondary);
+  color: #fff;
+  transform: scale(1.25);
 }
 
-.destination-marker.selected .destination-marker-core {
-  transform: scale(1.08);
+.map-pin.is-dimmed span {
+  opacity: 0.45;
 }
 
-/* Keep Leaflet map layers below fixed navbar */
-.leaflet-container,
-.leaflet-pane,
-.leaflet-top,
-.leaflet-bottom,
-.leaflet-control {
-  z-index: 20 !important;
+.map-pin:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 4px;
+  border-radius: 9999px;
 }
 
-.leaflet-tooltip.destination-tooltip {
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 8px;
-  background: rgba(9, 12, 20, 0.9);
-  color: #e4e4e7;
-  font-size: 11px;
+/* One extra pixel hides the hairline gaps between tiles at in-between zooms. */
+.map-relief .leaflet-tile {
+  width: 513px !important;
+  height: 513px !important;
+}
+
+.map-pin.is-closed:not(.is-active, :hover) span {
+  background: #fb923c;
+}
+
+.map-stop span {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 13px;
+  height: 13px;
+  border: 3px solid #050505;
+  border-radius: 9999px;
+  background: #fff;
+  transition: transform 0.2s;
+}
+
+.map-stop .is-end {
+  width: 18px;
+  height: 18px;
+  background: var(--secondary);
+}
+
+.map-stop:hover span,
+.map-stop .is-active {
+  transform: scale(1.3);
+}
+
+.map-stop:focus-visible {
+  outline: 3px solid var(--brand);
+  border-radius: 9999px;
+}
+
+.leaflet-tooltip.map-label {
+  border: 0;
+  border-radius: 6px;
+  background: rgb(5 5 5 / 0.85);
+  color: #fff;
+  font-size: 12px;
   font-weight: 600;
-  line-height: 1.25;
-  padding: 5px 8px;
-  box-shadow: 0 4px 10px rgba(2, 6, 23, 0.22);
+  padding: 4px 8px;
+  box-shadow: none;
 }
 
-.leaflet-tooltip-top.destination-tooltip:before {
-  border-top-color: rgba(9, 12, 20, 0.9);
+.leaflet-tooltip.map-label.is-closed {
+  background: #fb923c;
+  color: #050505;
+}
+
+.leaflet-tooltip.map-label::before {
+  display: none;
 }
 
 /* Homepage testimonials marquee */
@@ -276,16 +333,13 @@
   }
 }
 
-/* Booking form custom controls */
-.booking-form select,
-.booking-form input,
-.booking-form textarea {
-  -webkit-appearance: none;
-  appearance: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .testimonial-track {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .testimonial-track,
+  .why-slide-track {
     animation: none;
   }
 }
@@ -325,6 +379,6 @@
 .why-slide-image {
   width: 20%;
   height: 100%;
-  object-fit: cover;
+  position: relative;
   flex-shrink: 0;
 }

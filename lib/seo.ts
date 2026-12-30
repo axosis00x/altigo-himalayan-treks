@@ -1,3 +1,5 @@
+import { localePath, type Locale } from "@/lib/locale";
+
 export const SITE_URL = "https://altigohimalayantreks.com";
 export const SITE_NAME = "Altigo Himalayan Treks";
 export const SITE_EMAIL = "info@altigohimalayantreks.com";
@@ -11,7 +13,7 @@ export const SOCIAL_LINKS = [
 
 export const DEFAULT_OG_IMAGE_PATH = "/backgrounds/bg9.jpeg";
 
-export const packageImageById: Record<string, string> = {
+const packageImageById: Record<string, string> = {
   "langtang-valley": "/gallery/image8.jpeg",
   "annapurna-circuit": "/abc/8.jpg",
   "annapurna-semi-circuit": "/abc/6.jpg",
@@ -24,7 +26,17 @@ export const packageImageById: Record<string, string> = {
   "upper-mustang": "/upper-mustang/lomanthang.jpg",
 };
 
-export const getPackageImagePath = (id: string) =>
-  packageImageById[id] || "/backgrounds/bg8.jpeg";
+/** The image saved in the dashboard, else the built-in photo for that trek. */
+export const packageImage = (item: { id: string; image?: string | null }) =>
+  item.image || packageImageById[item.id] || "/backgrounds/bg8.jpeg";
 
 export const absoluteUrl = (path: string) => new URL(path, SITE_URL).toString();
+
+/** JSON for an inline script tag. Escaping "<" stops saved text from closing the tag. */
+export const jsonLd = (data: object) => JSON.stringify(data).replace(/</g, "\\u003c");
+
+/** Each language has its own URL, so search engines can offer the right one. */
+export const languageUrls = (path: string) => {
+  const url = (locale: Locale) => absoluteUrl(localePath(path, locale));
+  return { en: url("en"), es: url("es"), zh: url("zh"), "x-default": url("en") };
+};

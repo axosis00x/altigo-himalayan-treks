@@ -1,164 +1,58 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
-import { dashboardHomeForRole } from "@/lib/auth/redirect";
-import { resolveLocale } from "@/lib/i18n";
-import LanguageSelector from "@/components/language-selector";
+import { useEffect, useState } from "react";
 
-type AuthUser = {
-  id: string;
-  fullName: string;
-  email: string;
-  role: "CUSTOMER" | "ADMIN";
-  avatarUrl: string | null;
+import LangSelect from "@/components/lang-select";
+import Logo from "@/components/logo";
+import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/user-avatar";
+import { useLocale } from "@/hooks/use-locale";
+import { dashboardHomeForRole } from "@/lib/auth/redirect";
+import { cn } from "@/lib/utils";
+
+type AuthUser = { fullName: string; role: "CUSTOMER" | "ADMIN"; avatarUrl: string | null };
+
+const COPY = {
+  en: {
+    home: "Home",
+    destinations: "Destinations",
+    packages: "Packages",
+    blog: "Blog",
+    contact: "Contact us",
+    signIn: "Sign in",
+    profile: "Dashboard",
+  },
+  es: {
+    home: "Inicio",
+    destinations: "Destinos",
+    packages: "Paquetes",
+    blog: "Blog",
+    contact: "Contacto",
+    signIn: "Ingresar",
+    profile: "Panel",
+  },
+  zh: {
+    home: "首页",
+    destinations: "目的地",
+    packages: "产品",
+    blog: "博客",
+    contact: "联系",
+    signIn: "登录",
+    profile: "控制台",
+  },
 };
 
-function getInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "U";
-  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
-  return `${parts[0].slice(0, 1)}${parts[1].slice(0, 1)}`.toUpperCase();
-}
-
 export default function Navbar() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
-  const [indicatorStyle, setIndicatorStyle] = useState({
-    left: 0,
-    width: 0,
-    opacity: 0,
-  });
-
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const locale = resolveLocale(searchParams.get("lang"));
-  const navRef = useRef<HTMLDivElement>(null);
-
-  const copy =
-    locale === "zh"
-      ? {
-          home: "首页",
-          destinations: "目的地",
-          packages: "产品",
-          blog: "博客",
-          contact: "联系",
-          signIn: "登录",
-          profile: "账户",
-          navigation: "导航",
-          language: "语言",
-        }
-      : locale === "es"
-        ? {
-            home: "Inicio",
-            destinations: "Destinos",
-            packages: "Paquetes",
-            blog: "Blog",
-            contact: "Contacto",
-            signIn: "Ingresar",
-            profile: "Perfil",
-            navigation: "Navegación",
-            language: "Idioma",
-          }
-        : {
-            home: "Home",
-            destinations: "Destinations",
-            packages: "Packages",
-            blog: "Blog",
-            contact: "Contact Us",
-            signIn: "Sign In",
-            profile: "Profile",
-            navigation: "Navigation",
-            language: "Language",
-          };
-
-  const withLang = (path: string) => {
-    if (locale === "en") return path;
-    const separator = path.includes("?") ? "&" : "?";
-    return `${path}${separator}lang=${locale}`;
-  };
-
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  const handleMouseEnter = useCallback((element: HTMLAnchorElement) => {
-    if (window.innerWidth >= 1024) {
-      setIndicatorStyle({
-        left: element.offsetLeft,
-        width: element.offsetWidth,
-        opacity: 1,
-      });
-    }
-  }, []);
-
-  const handleMouseLeave = useCallback(() => {
-    setIndicatorStyle((prev) => ({ ...prev, opacity: 0 }));
-  }, []);
-
-  useEffect(() => {
-    setIndicatorStyle((prev) => ({ ...prev, opacity: 0 }));
-    setIsOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 1024) {
-        setIsOpen(false);
-      }
-    };
-
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    const handleEsc = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsOpen(false);
-    };
-
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", handleEsc);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", handleEsc);
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    let canceled = false;
-
-    const loadCurrentUser = async () => {
-      try {
-        const response = await fetch("/api/auth/me", { cache: "no-store" });
-        if (!response.ok) return;
-        const payload = (await response.json()) as { user: AuthUser | null };
-        if (!canceled) {
-          setAuthUser(payload.user);
-        }
-      } catch {
-        if (!canceled) {
-          setAuthUser(null);
-        }
-      }
-    };
-
-    loadCurrentUser();
-
-    return () => {
-      canceled = true;
-    };
-  }, [pathname]);
+  const { locale, withLang } = useLocale();
+  const copy = COPY[locale];
+  const [isOpen, setIsOpen] = useState(false);
+  const [hover, setHover] = useState({ left: 0, width: 0, visible: false });
+  const [scrolled, setScrolled] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
 
   const navItems = [
     { label: copy.home, path: "/" },
@@ -167,234 +61,169 @@ export default function Navbar() {
     { label: copy.blog, path: "/blog" },
     { label: copy.contact, path: "/contact" },
   ];
+  const isActive = (path: string) =>
+    pathname === path || (path !== "/" && pathname.startsWith(`${path}/`));
 
-  const dashboardPath = authUser ? dashboardHomeForRole(authUser.role) : "/dashboard";
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    // The page can already be scrolled, for example after a reload.
+    const frame = requestAnimationFrame(onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
 
-  const isItemActive = (item: (typeof navItems)[number]) =>
-    item.path === "/"
-      ? pathname === "/"
-      : pathname === item.path || pathname.startsWith(`${item.path}/`);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload) => {
+        if (!cancelled) setUser(payload?.user ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  const hideOnDashboard =
-    pathname.startsWith("/dashboard") ||
-    pathname.startsWith("/sign-in") ||
-    pathname.startsWith("/sign-up");
+  useEffect(() => {
+    if (!isOpen) return;
 
-  if (hideOnDashboard) {
-    return null;
-  }
+    const close = () => setIsOpen(false);
+    const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && close();
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const previousOverflow = document.body.style.overflow;
 
-  const commonLinkClasses =
-    "relative px-4 lg:px-5 py-2 text-sm font-medium transition-all duration-300 rounded-lg flex items-center justify-center gap-2";
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKeyDown);
+    desktop.addEventListener("change", close);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+      desktop.removeEventListener("change", close);
+    };
+  }, [isOpen]);
 
   return (
     <>
       <nav
-        className={`fixed top-0 inset-x-0 z-[2200] transition-all duration-500 ${
+        className={cn(
+          "fixed inset-x-0 top-0 z-[2200] transition-colors duration-300",
           scrolled || isOpen
-            ? "bg-[#050505]/95 py-3 shadow-2xl backdrop-blur-xl"
-            : "bg-linear-to-b from-black/80 via-black/20 to-transparent py-5"
-        }`}
+            ? "border-b border-white/10 bg-background/95 py-3 backdrop-blur-xl"
+            : "bg-linear-to-b from-black/80 via-black/20 to-transparent py-5",
+        )}
       >
-        <div className="mx-auto max-w-7xl px-5 sm:px-8">
-          <div className="flex items-center justify-between">
-            <div className="flex w-full items-center justify-between lg:w-auto lg:flex-none">
-              <Link
-                href={withLang("/")}
-                className="relative flex shrink-0 items-center gap-3 group"
-              >
-                <div className="relative h-8 w-8 md:h-9 md:w-9 lg:h-10 lg:w-10">
-                  <Image
-                    src="/logo.webp"
-                    alt="Altigo Treks Logo"
-                    fill
-                    sizes="40px"
-                    className="object-contain transition-transform duration-500 group-hover:scale-105"
-                    priority
-                  />
-                </div>
-                <div className="flex flex-col leading-[1.1]">
-                  <span className="relative z-10 text-sm font-black tracking-tighter text-white uppercase whitespace-nowrap md:text-base lg:text-lg">
-                    Altigo
-                  </span>
-                  <span className="relative z-10 text-[10px] font-black tracking-tighter text-primary uppercase whitespace-nowrap md:text-[11px] lg:text-xs">
-                    Himalayan Treks
-                  </span>
-                </div>
-              </Link>
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 sm:px-8">
+          <Link href={withLang("/")} aria-label="Altigo Himalayan Treks" className="group">
+            <Logo />
+          </Link>
 
-              <button
-                onClick={() => setIsOpen((prev) => !prev)}
-                aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
-                aria-expanded={isOpen}
-                aria-controls="mobile-navigation"
-                className="ml-4 rounded-xl border border-white/20 bg-white/10 p-2.5 text-white transition-all active:scale-95 lg:hidden"
-              >
-                {isOpen ? <X size={18} /> : <Menu size={18} />}
-              </button>
-            </div>
-
-            <div
-              id="site-navigation"
-              ref={navRef}
-              onMouseLeave={handleMouseLeave}
-              className="relative z-40 hidden lg:flex lg:flex-row lg:items-center lg:justify-center"
-            >
-              <div
-                className="absolute hidden -z-10 rounded-lg bg-white/10 transition-all duration-300 lg:block"
-                style={{
-                  left: `${indicatorStyle.left}px`,
-                  width: `${indicatorStyle.width}px`,
-                  height: "100%",
-                  opacity: indicatorStyle.opacity,
-                }}
-              />
-              {navItems.map((item) => {
-                const isActive = isItemActive(item);
-                return (
-                  <Link
-                    key={item.path}
-                    href={withLang(item.path)}
-                    onMouseEnter={(e) => handleMouseEnter(e.currentTarget)}
-                    className={`${commonLinkClasses} w-auto ${
-                      isActive ? "font-bold text-secondary" : "text-white/90 hover:text-white"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </div>
-
-            <div className="z-40 hidden items-center justify-end gap-2 lg:flex lg:flex-none">
-              <LanguageSelector
-                align="end"
-                triggerClassName="h-9 rounded-full border-white/20 bg-white/5 px-2 text-white"
-                contentClassName="rounded-xl"
-                size="sm"
-              />
-              {authUser ? (
-                <>
-                  <Link
-                    href={withLang(dashboardPath)}
-                    aria-label="Open dashboard profile"
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/5 transition hover:bg-white/10"
-                  >
-                    {authUser.avatarUrl ? (
-                      <img
-                        src={authUser.avatarUrl}
-                        alt={authUser.fullName}
-                        referrerPolicy="no-referrer"
-                        className="h-9 w-9 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-xs font-bold text-white">{getInitials(authUser.fullName)}</span>
-                    )}
-                  </Link>
-                </>
-              ) : (
-                <Link
-                  href={withLang("/sign-in")}
-                  className="rounded-full bg-primary px-5 py-2.5 text-[10px] font-black tracking-widest text-white uppercase shadow-lg shadow-primary/20 transition-all active:scale-95 hover:bg-primary/90"
-                >
-                  {copy.signIn}
-                </Link>
+          <div
+            className="relative hidden items-center lg:flex"
+            onMouseLeave={() => setHover((previous) => ({ ...previous, visible: false }))}
+          >
+            {/* Slides under whichever link is hovered. */}
+            <span
+              aria-hidden
+              className={cn(
+                "absolute inset-y-0 rounded-lg bg-white/10 transition-all duration-300",
+                hover.visible ? "opacity-100" : "opacity-0",
               )}
-            </div>
+              style={{ left: hover.left, width: hover.width }}
+            />
+            {navItems.map((item) => (
+              <Link
+                key={item.path}
+                href={withLang(item.path)}
+                onMouseEnter={({ currentTarget }) =>
+                  setHover({
+                    left: currentTarget.offsetLeft,
+                    width: currentTarget.offsetWidth,
+                    visible: true,
+                  })
+                }
+                aria-current={isActive(item.path) ? "page" : undefined}
+                className={cn(
+                  "relative rounded-lg px-5 py-2 text-sm font-medium transition-all duration-300 outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
+                  isActive(item.path)
+                    ? "font-bold text-secondary"
+                    : "text-white/90 hover:text-white",
+                )}
+              >
+                {item.label}
+              </Link>
+            ))}
           </div>
+
+          <div className="hidden items-center gap-2 lg:flex">
+            <LangSelect align="end" />
+            {user ? (
+              <Link
+                href={dashboardHomeForRole(user.role)}
+                aria-label={copy.profile}
+                className="rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              >
+                <UserAvatar name={user.fullName} src={user.avatarUrl} className="size-10" />
+              </Link>
+            ) : (
+              <Button asChild>
+                <Link href={withLang("/sign-in")}>{copy.signIn}</Link>
+              </Button>
+            )}
+          </div>
+
+          <Button
+            variant="outline"
+            size="icon"
+            className="lg:hidden"
+            onClick={() => setIsOpen(!isOpen)}
+            aria-label={isOpen ? "Close menu" : "Open menu"}
+            aria-expanded={isOpen}
+            aria-controls="mobile-navigation"
+          >
+            {isOpen ? <X /> : <Menu />}
+          </Button>
         </div>
       </nav>
 
       <div
         id="mobile-navigation"
-        className={`fixed inset-0 z-[2100] transition-opacity duration-300 lg:hidden ${
-          isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
-        }`}
+        inert={!isOpen}
+        className={cn(
+          "fixed inset-0 z-[2100] flex flex-col bg-background px-5 pt-24 pb-6 transition-opacity duration-200 sm:px-8 lg:hidden",
+          isOpen ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
       >
-        <button
-          type="button"
-          onClick={() => setIsOpen(false)}
-          aria-label="Close mobile menu"
-          className="absolute inset-0 bg-black/65"
-        />
-
-        <aside
-          className={`absolute right-0 top-0 h-full w-[88vw] max-w-[360px] border-l border-white/10 bg-[#070709] shadow-[0_20px_50px_rgba(0,0,0,0.55)] transition-transform duration-300 ${
-            isOpen ? "translate-x-0" : "translate-x-full"
-          }`}
-        >
-          <div className="flex h-full flex-col px-4 pb-6 pt-24">
-            <div className="mb-4 px-2">
-              <p className="text-[10px] font-semibold tracking-[0.22em] text-zinc-400 uppercase">
-                {copy.navigation}
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              {navItems.map((item) => {
-                const isActive = isItemActive(item);
-                return (
-                  <Link
-                    key={item.path}
-                    href={withLang(item.path)}
-                    onClick={() => setIsOpen(false)}
-                    className={`inline-flex w-full items-center rounded-xl px-4 py-3.5 text-sm font-semibold transition-colors ${
-                      isActive
-                        ? "bg-white/[0.12] text-secondary"
-                        : "text-zinc-100 hover:bg-white/[0.08] hover:text-white"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </div>
-
-            <div className="my-4 h-px bg-white/10" />
-
-            <div className="grid grid-cols-2 gap-2">
-              <div className="col-span-2">
-                <LanguageSelector
-                  align="start"
-                  triggerClassName="h-10 w-full rounded-xl border-white/20 bg-white/[0.03] px-2 text-white sm:h-11"
-                  contentClassName="rounded-xl"
-                  size="sm"
-                />
-              </div>
-              {authUser ? (
-                <>
-                  <Link
-                    href={withLang(dashboardPath)}
-                    onClick={() => setIsOpen(false)}
-                    className="col-span-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.03] text-[11px] font-black tracking-[0.12em] text-white uppercase transition-colors hover:bg-white/[0.08]"
-                  >
-                    {authUser.avatarUrl ? (
-                      <img
-                        src={authUser.avatarUrl}
-                        alt={authUser.fullName}
-                        referrerPolicy="no-referrer"
-                        className="h-6 w-6 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 text-[10px] font-bold text-primary">
-                        {getInitials(authUser.fullName)}
-                      </span>
-                    )}
-                    {copy.profile}
-                  </Link>
-                </>
-              ) : (
-                <Link
-                  href={withLang("/sign-in")}
-                  onClick={() => setIsOpen(false)}
-                  className="col-span-2 inline-flex h-11 w-full items-center justify-center rounded-xl bg-primary text-[11px] font-black tracking-[0.18em] text-white uppercase transition-colors hover:bg-primary/90"
-                >
-                  {copy.signIn}
-                </Link>
+        <div className="flex flex-col">
+          {navItems.map((item) => (
+            <Link
+              key={item.path}
+              href={withLang(item.path)}
+              onClick={() => setIsOpen(false)}
+              aria-current={isActive(item.path) ? "page" : undefined}
+              className={cn(
+                "border-b border-white/10 py-4 text-xl font-medium",
+                isActive(item.path) ? "text-secondary" : "text-white/90",
               )}
-            </div>
-          </div>
-        </aside>
+            >
+              {item.label}
+            </Link>
+          ))}
+        </div>
+        <div className="mt-auto flex items-center gap-3">
+          <LangSelect align="start" />
+          <Button asChild className="flex-1">
+            <Link
+              href={user ? dashboardHomeForRole(user.role) : withLang("/sign-in")}
+              onClick={() => setIsOpen(false)}
+            >
+              {user ? copy.profile : copy.signIn}
+            </Link>
+          </Button>
+        </div>
       </div>
     </>
   );

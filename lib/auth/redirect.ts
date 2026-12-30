@@ -23,6 +23,9 @@ export function sanitizeNextPath(value: string | null | undefined, fallback = "/
       return fallback
     }
 
+    // "/.//example.com" becomes "//example.com" here, which browsers read as another site.
+    if (parsed.pathname.startsWith("//")) return fallback
+
     return `${parsed.pathname}${parsed.search}${parsed.hash}`
   } catch {
     return fallback

@@ -1,4 +1,4 @@
-import type { TrekPackage } from "@/lib/packages-data";
+import type { TrekPackage } from "@/lib/packages";
 
 type PackageLocaleMap = Record<string, Partial<TrekPackage>>;
 

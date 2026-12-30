@@ -1,8 +1,6 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useSearchParams } from "next/navigation";
-// 1. Import Lucide Icons
 import {
   Facebook,
   Instagram,
@@ -10,31 +8,21 @@ import {
   Mail,
   Phone,
   MapPin,
-  ArrowRight,
 } from "lucide-react";
-import { resolveLocale } from "@/lib/i18n";
+import Logo from "@/components/logo";
+import { useLocale } from "@/hooks/use-locale";
 
 export default function Footer() {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const locale = resolveLocale(searchParams.get("lang"));
+  const { locale, withLang } = useLocale();
   const currentYear = new Date().getFullYear();
-  const withLang = (path: string) => {
-    if (locale === "en") return path;
-    const separator = path.includes("?") ? "&" : "?";
-    return `${path}${separator}lang=${locale}`;
-  };
-
   const copy =
     locale === "zh"
       ? {
-          about:
-            "我们专注于高海拔徒步探险，以安全、专业和在地经验带你深入壮丽喜马拉雅。",
+          about: "我们专注于高海拔徒步探险，以安全、专业和在地经验带你深入壮丽喜马拉雅。",
           menu: "菜单",
           office: "办公室",
           payment: "我们支持多种国际支付方式。",
           rights: "版权所有",
-          born: "源自尼泊尔",
           terms: "服务条款",
           privacy: "隐私政策",
           nav: {
@@ -56,7 +44,6 @@ export default function Footer() {
             office: "Oficina",
             payment: "Aceptamos pagos internacionales.",
             rights: "Todos los derechos reservados",
-            born: "Nacido en Nepal",
             terms: "Términos del servicio",
             privacy: "Política de privacidad",
             nav: {
@@ -77,7 +64,6 @@ export default function Footer() {
             office: "Office",
             payment: "We accept all international payments.",
             rights: "All rights reserved",
-            born: "Born in Nepal",
             terms: "Terms of Service",
             privacy: "Privacy Policy",
             nav: {
@@ -110,78 +96,55 @@ export default function Footer() {
     { name: copy.nav.contact, path: "/contact" },
   ];
 
-  if (
-    pathname.startsWith("/dashboard") ||
-    pathname.startsWith("/sign-in") ||
-    pathname.startsWith("/sign-up")
-  ) {
-    return null;
-  }
-
   return (
-    <footer className="bg-[#050505] border-t border-white/5 pt-12 md:pt-20 pb-24 md:pb-10 relative">
+    <footer className="bg-background border-t border-white/5 pt-12 md:pt-20 pb-24 md:pb-10 relative">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 relative z-10">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-9 md:gap-12 mb-10 md:mb-20">
+        <div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto] lg:gap-24 mb-10 md:mb-20">
           {/* Brand Section */}
-          <div className="col-span-1 md:col-span-5 space-y-6 md:space-y-8">
-            <Link href={withLang("/")} className="flex items-center gap-3 group w-fit">
-              <div className="relative h-8 w-8 md:h-9 md:w-9 lg:h-10 lg:w-10">
-                <Image
-                  src="/logo.webp"
-                  alt="Altigo Treks Logo"
-                  fill
-                  sizes="40px"
-                  className="object-contain transition-transform duration-500 group-hover:rotate-3"
-                />
-              </div>
-              <div className="flex flex-col leading-[1.1]">
-                <span className="text-white font-black text-sm md:text-base lg:text-lg tracking-tighter uppercase whitespace-nowrap">
-                  Altigo
-                </span>
-                <span className="text-primary font-black text-[10px] md:text-[11px] lg:text-xs tracking-tighter uppercase whitespace-nowrap">
-                  Himalayan Treks
-                </span>
-              </div>
+          <div className="space-y-6 sm:col-span-2 md:space-y-8 lg:col-span-1">
+            <Link href={withLang("/")} aria-label="Altigo Himalayan Treks" className="block w-fit">
+              <Logo />
             </Link>
 
-            <p className="text-zinc-500 text-sm leading-relaxed max-w-sm">
-              {copy.about}
-            </p>
+            <p className="text-zinc-400 text-sm leading-relaxed max-w-sm">{copy.about}</p>
 
             <div className="flex gap-3">
               {[
-                { Icon: Facebook, url: "https://www.facebook.com/profile.php?id=61584054197541" },
-                { Icon: Instagram, url: "https://www.instagram.com/altigohimalayantreksofficial/" },
-                { Icon: MessageCircle, url: "https://wa.me/9779707921000" }, // WhatsApp
-              ].map((item, idx) => (
+                {
+                  label: "Facebook",
+                  Icon: Facebook,
+                  url: "https://www.facebook.com/profile.php?id=61584054197541",
+                },
+                {
+                  label: "Instagram",
+                  Icon: Instagram,
+                  url: "https://www.instagram.com/altigohimalayantreksofficial/",
+                },
+                { label: "WhatsApp", Icon: MessageCircle, url: "https://wa.me/9779707921000" }, // WhatsApp
+              ].map((item) => (
                 <a
-                  key={idx}
+                  key={item.label}
+                  aria-label={item.label}
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:border-white hover:bg-white/5 transition-all duration-300"
+                  className="w-10 h-10 rounded-lg border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white hover:border-white hover:bg-white/5 transition-all duration-300"
                 >
                   <item.Icon size={19} strokeWidth={2.3} />
                 </a>
               ))}
             </div>
-
           </div>
 
-          <div className="hidden md:block md:col-span-1" />
-
-          <div className="col-span-1 md:col-span-3">
-            <h4 className="text-[10px] font-bold uppercase tracking-[0.4em] text-zinc-600 mb-6 md:mb-8">
-              {copy.menu}
-            </h4>
+          <div>
+            <h2 className="mb-5 text-sm font-medium text-white">{copy.menu}</h2>
             <ul className="space-y-4">
               {navLinks.map((link) => (
                 <li key={link.name}>
                   <Link
                     href={withLang(link.path)}
-                    className="text-sm font-medium text-zinc-400 hover:text-white transition-all duration-300 flex items-center group gap-2"
+                    className="text-sm font-medium text-zinc-400 hover:text-white transition-all duration-300"
                   >
-                    <ArrowRight className="h-3 w-3 text-primary opacity-0 -ml-4 group-hover:opacity-100 group-hover:ml-0 transition-all duration-300" />
                     {link.name}
                   </Link>
                 </li>
@@ -190,22 +153,17 @@ export default function Footer() {
           </div>
 
           {/* Office Section */}
-          <div className="col-span-1 md:col-span-3">
-            <h4 className="text-[10px] font-bold uppercase tracking-[0.4em] text-zinc-600 mb-6 md:mb-8">
-              {copy.office}
-            </h4>
+          <div>
+            <h2 className="mb-5 text-sm font-medium text-white">{copy.office}</h2>
             <div className="space-y-6">
               <a
                 href="mailto:info@altigohimalayantreks.com"
                 className="flex min-w-0 items-center gap-3 text-sm font-medium text-zinc-400 transition-colors group hover:text-white"
               >
-                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/5 transition-colors group-hover:bg-primary/20">
-                  <Mail
-                    size={14}
-                    className="group-hover:text-primary transition-colors"
-                  />
+                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 transition-colors group-hover:bg-primary/20">
+                  <Mail size={14} className="group-hover:text-brand transition-colors" />
                 </div>
-                <span className="max-w-[220px] truncate whitespace-nowrap text-zinc-300 transition-colors group-hover:text-white sm:max-w-[280px] md:max-w-none">
+                <span className="whitespace-nowrap text-zinc-300 transition-colors group-hover:text-white">
                   info@altigohimalayantreks.com
                 </span>
               </a>
@@ -214,61 +172,49 @@ export default function Footer() {
                 href="mailto:partner@altigohimalayantreks.com"
                 className="flex min-w-0 items-center gap-3 text-sm font-medium text-zinc-400 transition-colors group hover:text-white"
               >
-                <div className="h-8 w-8 rounded-full bg-white/5 flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-primary/20 transition-colors">
-                  <Mail
-                    size={14}
-                    className="group-hover:text-primary transition-colors"
-                  />
+                <div className="h-8 w-8 rounded-lg bg-white/5 flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-primary/20 transition-colors">
+                  <Mail size={14} className="group-hover:text-brand transition-colors" />
                 </div>
-                <span className="max-w-[220px] truncate whitespace-nowrap text-zinc-300 transition-colors group-hover:text-white sm:max-w-[280px] md:max-w-none">
+                <span className="whitespace-nowrap text-zinc-300 transition-colors group-hover:text-white">
                   partner@altigohimalayantreks.com
                 </span>
               </a>
 
               <div className="flex items-center gap-3 text-sm font-medium text-zinc-400 group">
-                <div className="h-8 w-8 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                  <Phone
-                    size={14}
-                    className="group-hover:text-primary transition-colors"
-                  />
+                <div className="h-8 w-8 rounded-lg bg-white/5 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                  <Phone size={14} className="group-hover:text-brand transition-colors" />
                 </div>
                 +977 9707921000
               </div>
 
               <div className="flex items-start gap-3 text-sm font-medium text-zinc-400 group">
-                <div className="h-8 w-8 rounded-full bg-white/5 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
-                  <MapPin
-                    size={14}
-                    className="group-hover:text-primary transition-colors"
-                  />
+                <div className="h-8 w-8 rounded-lg bg-white/5 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
+                  <MapPin size={14} className="group-hover:text-brand transition-colors" />
                 </div>
                 <span className="leading-relaxed">
                   {copy.addressLine1},
                   <br /> {copy.addressLine2}
                 </span>
               </div>
-
             </div>
           </div>
         </div>
 
         <div className="mb-8 md:mb-10 flex flex-col gap-2">
-          <p className="text-xs font-medium text-zinc-500">
-            {copy.payment}
-          </p>
+          <p className="text-xs font-medium text-zinc-400">{copy.payment}</p>
           <div className="flex flex-wrap gap-2">
             {paymentMethods.map((method) => (
               <span
                 key={method.key}
-                title={method.key}
-                aria-label={method.key}
                 className="inline-flex h-[30px] w-[44px] items-center justify-center rounded-md bg-white px-1"
               >
-                <img
+                <Image
                   src={method.src}
                   alt={method.key}
+                  width={32}
+                  height={20}
+                  unoptimized
                   className={`w-auto ${method.key === "Apple Pay" ? "h-5" : "h-4"}`}
-                  loading="lazy"
                 />
               </span>
             ))}
@@ -276,25 +222,22 @@ export default function Footer() {
         </div>
 
         <div className="pt-8 md:pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="max-w-full text-[10px] text-zinc-600 font-bold uppercase tracking-[0.12em] md:tracking-widest text-center md:text-left">
-            © {currentYear} ALTIGO HIMALAYAN TREKS. {copy.rights}.
+          <p className="text-center text-xs text-zinc-400 md:text-left">
+            © {currentYear} Altigo Himalayan Treks. {copy.rights}.
           </p>
           <div className="flex max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-3">
             <Link
               href={withLang("/terms-of-service")}
-              className="text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500 hover:text-zinc-300 transition-colors"
+              className="text-xs text-zinc-400 transition-colors hover:text-white"
             >
               {copy.terms}
             </Link>
             <Link
               href={withLang("/privacy-policy")}
-              className="text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500 hover:text-zinc-300 transition-colors"
+              className="text-xs text-zinc-400 transition-colors hover:text-white"
             >
               {copy.privacy}
             </Link>
-            <span className="text-[9px] font-black uppercase tracking-[0.6em] text-zinc-800 select-none">
-              {copy.born}
-            </span>
           </div>
         </div>
       </div>

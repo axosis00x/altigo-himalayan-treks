@@ -1,4 +1,4 @@
-import type { Destination } from "@/lib/destinations-data";
+import type { Destination } from "@/lib/destinations";
 
 type DestinationLocaleMap = Record<string, Partial<Destination>>;
 
