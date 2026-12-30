@@ -15,6 +15,7 @@ type Profile = {
   fullName: string
   email: string
   avatarUrl: string | null
+  googleAvatarUrl: string | null
   phoneNumber: string | null
   country: string | null
   bio: string | null
@@ -33,7 +34,13 @@ export function ProfileForm({ profile }: { profile: Profile }) {
     <form action={formAction}>
       <Panel>
         <div className="space-y-6">
-          <AvatarPicker name={profile.fullName} defaultValue={profile.avatarUrl} />
+          <AvatarPicker
+            // Start again from the saved picture.
+            key={profile.avatarUrl}
+            email={profile.email}
+            googleAvatarUrl={profile.googleAvatarUrl}
+            defaultValue={profile.avatarUrl}
+          />
 
           <div className="grid gap-5 sm:grid-cols-2">
             <FormField id="fullName" label="Full name">

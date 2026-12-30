@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { requireUser } from "@/lib/auth"
+import { avatarPath, isAvatarUpload, readAvatarUpload } from "@/lib/avatar"
 import { prisma } from "@/lib/db"
 import { ProfileValidationError, validateProfileInput } from "@/lib/validators/profile"
 
@@ -14,14 +15,36 @@ export async function saveProfile(_state: ProfileState, formData: FormData): Pro
   const text = (key: string) => String(formData.get(key) ?? "")
   const values = {
     fullName: text("fullName"),
-    avatarUrl: text("avatarUrl"),
     phoneNumber: text("phoneNumber"),
     country: text("country"),
     bio: text("bio"),
   }
 
+  const picture = text("avatarUrl")
+
   try {
-    await prisma.user.update({ where: { id: user.id }, data: validateProfileInput(values) })
+    if (isAvatarUpload(picture)) {
+      const data = readAvatarUpload(picture)
+      if (!data) throw new ProfileValidationError("That picture can't be used. Try another one.")
+
+      const profile = validateProfileInput({ ...values, avatarUrl: "" })
+      const avatarUrl = avatarPath(user.id, Date.now().toString(36))
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          ...profile,
+          avatarUrl,
+          avatar: { upsert: { create: { data }, update: { data } } },
+        },
+      })
+    } else {
+      const profile = validateProfileInput({ ...values, avatarUrl: picture })
+      await prisma.user.update({ where: { id: user.id }, data: profile })
+      // The uploaded photo is no longer in use.
+      if (!profile.avatarUrl?.startsWith(avatarPath(user.id))) {
+        await prisma.avatar.deleteMany({ where: { userId: user.id } })
+      }
+    }
   } catch (error) {
     if (error instanceof ProfileValidationError) return { error: error.message, values }
     console.error("Unable to update profile:", error)

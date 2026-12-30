@@ -22,6 +22,7 @@ type GoogleUserInfo = {
   email?: string;
   email_verified?: boolean;
   name?: string;
+  picture?: string;
 };
 
 class GoogleAuthError extends Error {
@@ -108,6 +109,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Refreshed at every sign-in. It never replaces a picture chosen in the profile.
+    const googleAvatarUrl = googleUser.picture?.startsWith("https://") ? googleUser.picture : null;
     const shouldBeAdmin = isConfiguredAdminEmail(email);
 
     let user = await prisma.user.findUnique({
@@ -133,6 +136,7 @@ export async function GET(request: NextRequest) {
           where: { id: existingByEmail.id },
           data: {
             googleId: googleUser.sub,
+            googleAvatarUrl,
             ...(isTrusted ? {} : { passwordHash: null, sessions: { deleteMany: {} } }),
             fullName: googleUser.name || undefined,
             role: shouldBeAdmin ? UserRole.ADMIN : undefined,
@@ -145,17 +149,20 @@ export async function GET(request: NextRequest) {
             fullName: googleUser.name || email.split("@")[0],
             email,
             googleId: googleUser.sub,
+            googleAvatarUrl,
             role: shouldBeAdmin ? UserRole.ADMIN : UserRole.CUSTOMER,
           },
           select: { id: true },
         });
       }
-    } else if (shouldBeAdmin) {
+    } else {
       user = await prisma.user.update({
         where: { id: user.id },
         data: {
-          role: UserRole.ADMIN,
-          fullName: googleUser.name || undefined,
+          googleAvatarUrl,
+          ...(shouldBeAdmin
+            ? { role: UserRole.ADMIN, fullName: googleUser.name || undefined }
+            : {}),
         },
         select: { id: true },
       });

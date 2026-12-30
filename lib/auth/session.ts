@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { UserRole } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
+import { pickAvatar } from "@/lib/avatar";
 import { prisma } from "@/lib/db";
 
 export const SESSION_COOKIE_NAME = "altigo_session";
@@ -19,7 +20,7 @@ function isLegacyUserFieldSelectionError(error: unknown) {
 
   const message = error.message;
 
-  const isStalePrismaClient = message.includes("Unknown field `avatarUrl`");
+  const isStalePrismaClient = /Unknown field `(avatarUrl|googleAvatarUrl)`/.test(message);
   const isMissingUserColumnInDatabase =
     message.includes("The column `User.") &&
     message.includes("` does not exist in the current database");
@@ -90,7 +91,7 @@ export async function getUserBySessionToken(rawToken: string): Promise<SessionUs
   } | null = null;
 
   try {
-    session = await prisma.session.findUnique({
+    const found = await prisma.session.findUnique({
       where: {
         tokenHash: hashSessionToken(rawToken),
       },
@@ -102,10 +103,17 @@ export async function getUserBySessionToken(rawToken: string): Promise<SessionUs
             email: true,
             role: true,
             avatarUrl: true,
+            googleAvatarUrl: true,
           },
         },
       },
     });
+
+    if (found) {
+      const { googleAvatarUrl, ...user } = found.user;
+      const avatarUrl = pickAvatar({ avatarUrl: user.avatarUrl, googleAvatarUrl });
+      session = { ...found, user: { ...user, avatarUrl } };
+    }
   } catch (error) {
     if (!isLegacyUserFieldSelectionError(error)) {
       throw error;
